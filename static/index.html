@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>YouGile CRM Command Center</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/app.css">
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+</head>
+<body>
+  <div class="app-container">
+    <!-- Header -->
+    <header class="app-header">
+      <div class="brand">
+        <div class="brand-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
+            <line x1="9" y1="3" x2="9" y2="21"/>
+            <path d="M14 9h4"/>
+            <path d="M14 15h4"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <h1>CRM Command Center</h1>
+          <span class="brand-sub">YouGile CRM</span>
+        </div>
+      </div>
+      <div class="header-right">
+        <div class="user-badge" id="adminBadge">
+          <span class="status-dot"></span>
+          <span id="adminName">Владелец</span>
+        </div>
+        <button id="btnLogout" class="btn btn-secondary btn-sm" style="display: none;" title="Сменить токен">
+          Выйти
+        </button>
+      </div>
+    </header>
+
+    <!-- Segmented Navigation Tabs -->
+    <nav class="nav-tabs" aria-label="Разделы управления">
+      <button class="tab-btn active" data-tab="tabUsers">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+          <circle cx="9" cy="7" r="4"/>
+          <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
+          <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+        </svg>
+        <span>Команда</span>
+      </button>
+      <button class="tab-btn" data-tab="tabInn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="11" cy="11" r="8"/>
+          <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+        </svg>
+        <span>Поиск ИНН</span>
+      </button>
+      <button class="tab-btn" data-tab="tabInvites">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>
+          <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
+        </svg>
+        <span>Инвайты</span>
+      </button>
+      <button class="tab-btn" data-tab="tabBroadcast">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+          <path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
+          <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+        </svg>
+        <span>Рассылки</span>
+      </button>
+      <button class="tab-btn" data-tab="tabAudit">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
+        </svg>
+        <span>Журнал</span>
+      </button>
+      <button class="tab-btn" data-tab="tabCrm">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="18" y1="20" x2="18" y2="10"/>
+          <line x1="12" y1="20" x2="12" y2="4"/>
+          <line x1="6" y1="20" x2="6" y2="14"/>
+        </svg>
+        <span>Воронка</span>
+      </button>
+    </nav>
+
+    <!-- Tab 1: Users -->
+    <main class="tab-content active" id="tabUsers">
+      <div class="section-header">
+        <div>
+          <h2>Сотрудники и роли</h2>
+          <p class="subtitle">Права доступа к операциям в Telegram-боте</p>
+        </div>
+        <button class="btn btn-primary btn-sm" id="btnOpenAddModal">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="12" y1="5" x2="12" y2="19"/>
+            <line x1="5" y1="12" x2="19" y2="12"/>
+          </svg>
+          Добавить
+        </button>
+      </div>
+
+      <div class="users-list" id="usersList">
+        <div class="loading-spinner">Загрузка списка сотрудников...</div>
+      </div>
+    </main>
+
+    <!-- Tab 2: INN Search (DaData) -->
+    <section class="tab-content" id="tabInn">
+      <div class="section-header">
+        <div>
+          <h2>Проверка контрагента по ИНН</h2>
+          <p class="subtitle">Юридические данные компании или ИП из реестра через DaData</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="form-group">
+          <label for="inputInnSearch">ИНН или ОГРН контрагента</label>
+          <div style="display: flex; gap: 8px;">
+            <input type="text" id="inputInnSearch" placeholder="10 или 12 цифр номера" class="tabular-nums" style="flex: 1;">
+            <button class="btn btn-primary" id="btnSearchInn">Найти</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="innResultBox" class="card hidden">
+        <div id="innDetails"></div>
+      </div>
+    </section>
+
+    <!-- Tab 3: Invites -->
+    <section class="tab-content" id="tabInvites">
+      <div class="section-header">
+        <div>
+          <h2>Приглашения в систему</h2>
+          <p class="subtitle">Одноразовые защищенные ссылки для онбординга</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Генерация ссылки доступа</div>
+        <p style="font-size: 12px; color: var(--text-secondary);">
+          Сотрудник перейдет по ссылке в бота и получит выбранную роль автоматически.
+        </p>
+        
+        <div class="form-group">
+          <label>Роль доступа</label>
+          <div style="display: flex; flex-direction: column; gap: 8px;">
+            <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 13px; color: var(--text-primary);">
+              <input type="radio" name="inviteRole" value="manager" checked style="width: auto; height: auto;">
+              <span><strong>Куратор (Manager)</strong> — создание сделок и смена этапов</span>
+            </label>
+            <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 13px; color: var(--text-primary);">
+              <input type="radio" name="inviteRole" value="intern" style="width: auto; height: auto;">
+              <span><strong>Стажёр (Intern)</strong> — просмотр базы знаний и карточек</span>
+            </label>
+          </div>
+        </div>
+
+        <button class="btn btn-primary" id="btnGenerateInvite">Сгенерировать ссылку</button>
+
+        <div class="hidden" id="generatedInviteBox" style="display: flex; flex-direction: column; gap: 8px; padding-top: 12px; border-top: 1px solid var(--border-subtle);">
+          <label style="font-size: 12px; color: var(--text-secondary);">Ссылка-приглашение</label>
+          <div class="copy-box">
+            <input type="text" id="inviteUrlInput" readonly class="tabular-nums" style="background: var(--bg-surface);">
+            <button class="btn btn-secondary" id="btnCopyInvite">Копировать</button>
+          </div>
+          <p class="tip-text">Действует 48 часов и аннулируется после первого использования.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab 4: Audit -->
+    <section class="tab-content" id="tabAudit">
+      <div class="section-header">
+        <div>
+          <h2>Журнал безопасности и операций</h2>
+          <p class="subtitle">Хронология действий и вызовов YouGile API</p>
+        </div>
+        <button class="btn btn-secondary btn-sm" id="btnRefreshAudit">Обновить</button>
+      </div>
+
+      <div class="audit-list" id="auditList">
+        <div class="loading-spinner">Загрузка журнала...</div>
+      </div>
+    </section>
+
+    <!-- Tab 5: CRM Overview -->
+    <section class="tab-content" id="tabCrm">
+      <div class="section-header">
+        <div>
+          <h2>Воронка сделок</h2>
+          <p class="subtitle">Порядок движения клиентов в CRM</p>
+        </div>
+      </div>
+
+      <div class="funnel-container">
+        <div class="funnel-step">
+          <div class="funnel-step-left">
+            <div class="step-num">1</div>
+            <div class="step-info">
+              <h4>Новая заявка</h4>
+              <span class="step-badge">Входной этап</span>
+            </div>
+          </div>
+        </div>
+        <div class="funnel-step">
+          <div class="funnel-step-left">
+            <div class="step-num">2</div>
+            <div class="step-info">
+              <h4>Квалификация</h4>
+              <span class="step-badge">Первичный разбор</span>
+            </div>
+          </div>
+        </div>
+        <div class="funnel-step">
+          <div class="funnel-step-left">
+            <div class="step-num">3</div>
+            <div class="step-info">
+              <h4>Встреча</h4>
+              <span class="step-badge">Анализ потребностей</span>
+            </div>
+          </div>
+        </div>
+        <div class="funnel-step">
+          <div class="funnel-step-left">
+            <div class="step-num">4</div>
+            <div class="step-info">
+              <h4>Предложение</h4>
+              <span class="step-badge">Коммерческое предложение</span>
+            </div>
+          </div>
+        </div>
+        <div class="funnel-step">
+          <div class="funnel-step-left">
+            <div class="step-num">5</div>
+            <div class="step-info">
+              <h4>Оплата</h4>
+              <span class="step-badge">Закрытие сделки</span>
+            </div>
+          </div>
+        </div>
+        <div class="funnel-step">
+          <div class="funnel-step-left">
+            <div class="step-num" style="background: var(--success-subtle); color: var(--success-text);">6</div>
+            <div class="step-info">
+              <h4>Успех</h4>
+              <span class="step-badge" style="color: var(--success-text);">Успешная сделка</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab 6: Userbot Broadcasts -->
+    <section class="tab-content" id="tabBroadcast">
+      <div class="section-header">
+        <div>
+          <h2>Рассылки через Telegram Userbot</h2>
+          <p class="subtitle">Персональная доставка сообщений по контактам YouGile</p>
+        </div>
+        <button class="btn btn-secondary btn-sm" id="btnOpenApiSettings">Параметры API</button>
+      </div>
+
+      <!-- Card 1: Userbot Status -->
+      <div class="card" id="userbotStatusCard">
+        <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+          <div>
+            <div class="card-title">Личный Telegram-аккаунт</div>
+            <p style="font-size: 12px; color: var(--text-muted); margin-top: 2px;">
+              Отправляет персонализированные сообщения в личные диалоги
+            </p>
+          </div>
+          <span class="badge" id="userbotBadge">
+            <span class="status-dot" style="background: var(--text-muted);"></span>
+            Не подключен
+          </span>
+        </div>
+
+        <!-- Disconnected view -->
+        <div id="userbotAuthBox" style="display: flex; flex-direction: column; gap: 10px;">
+          <p style="font-size: 12px; color: var(--text-secondary);">
+            Введите номер телефона — код подтверждения сессии поступит в Telegram.
+          </p>
+          
+          <div style="display: flex; gap: 8px;">
+            <input type="tel" id="inputUserbotPhone" placeholder="+7 999 123-45-67" class="tabular-nums" style="flex: 1;">
+            <button class="btn btn-primary" id="btnSendUserbotCode">Запросить код</button>
+          </div>
+
+          <!-- Code verification form -->
+          <div id="userbotCodeForm" class="hidden" style="display: flex; flex-direction: column; gap: 10px; padding-top: 12px; border-top: 1px solid var(--border-subtle);">
+            <div class="form-group">
+              <label for="inputUserbotCode">Код подтверждения из Telegram</label>
+              <input type="text" id="inputUserbotCode" placeholder="5 цифр" class="tabular-nums" style="letter-spacing: 2px; font-weight: 600;">
+            </div>
+            <div class="form-group" id="userbot2faGroup" style="display: none;">
+              <label for="inputUserbotPassword">Облачный пароль (2FA)</label>
+              <input type="password" id="inputUserbotPassword" placeholder="Пароль двухфакторной защиты">
+            </div>
+            <button class="btn btn-primary" id="btnConfirmUserbotAuth">Подтвердить и подключить</button>
+          </div>
+          
+          <div id="userbotAuthMsg" style="display: none; font-size: 12px; padding: 8px 12px; border-radius: var(--radius-sm);"></div>
+        </div>
+
+        <!-- Connected view -->
+        <div id="userbotProfileBox" class="hidden">
+          <div style="display: flex; align-items: center; justify-content: space-between;">
+            <div style="display: flex; align-items: center; gap: 10px;">
+              <div class="user-avatar" id="userbotAvatar">TG</div>
+              <div>
+                <h4 id="userbotFullName" style="font-size: 13px; font-weight: 500;">—</h4>
+                <div style="font-size: 11px; color: var(--text-muted);" class="tabular-nums">
+                  <span id="userbotUsername">@—</span> • <span id="userbotPhone">+7—</span>
+                </div>
+              </div>
+            </div>
+            <button class="btn btn-danger btn-sm" id="btnDisconnectUserbot">
+              Отключить
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Card 2: Campaign Setup -->
+      <div class="card">
+        <div class="card-title">Параметры кампании</div>
+
+        <div class="form-group">
+          <label for="selectBroadcastStage">Сегмент получателей (Этап воронки)</label>
+          <select id="selectBroadcastStage">
+            <option value="all">Все этапы воронки</option>
+          </select>
+          <div id="segmentStatsHint" style="font-size: 11px; color: var(--text-muted); margin-top: 4px;">
+            Загрузка контактов...
+          </div>
+        </div>
+
+        <div class="form-group">
+          <div style="display: flex; justify-content: space-between; align-items: center;">
+            <label for="inputBroadcastTemplate" style="margin-bottom: 0;">Текст сообщения</label>
+            <div style="display: flex; gap: 4px;">
+              <button class="btn btn-secondary btn-sm btn-tag" data-tag="{name}" style="padding: 2px 6px; font-size: 11px;">+ {name}</button>
+              <button class="btn btn-secondary btn-sm btn-tag" data-tag="{stage}" style="padding: 2px 6px; font-size: 11px;">+ {stage}</button>
+            </div>
+          </div>
+          <textarea id="inputBroadcastTemplate" rows="3" placeholder="Здравствуйте, {name}! Напоминаем о встрече..."></textarea>
+          <span style="font-size: 11px; color: var(--text-muted);">
+            Тег <code>{name}</code> заменится на имя адресата из YouGile CRM.
+          </span>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+          <div class="form-group">
+            <label for="selectBroadcastDelay">Интервал отправки</label>
+            <select id="selectBroadcastDelay">
+              <option value="15-30" selected>15–30 сек (Оптимально)</option>
+              <option value="25-45">25–45 сек (Безопасно)</option>
+              <option value="10-20">10–20 сек (Быстро)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="selectBroadcastLimit">Лимит пачки</label>
+            <select id="selectBroadcastLimit">
+              <option value="20" selected>До 20 адресатов</option>
+              <option value="35">До 35 адресатов</option>
+              <option value="50">До 50 адресатов</option>
+            </select>
+          </div>
+        </div>
+
+        <div style="display: flex; gap: 8px; margin-top: 4px;">
+          <button class="btn btn-secondary" id="btnPreviewBroadcast" style="flex: 1;">Предпросмотр</button>
+          <button class="btn btn-primary" id="btnStartBroadcast" style="flex: 2;">Запустить отправку</button>
+        </div>
+
+        <!-- Preview Box -->
+        <div id="broadcastPreviewBox" class="card hidden" style="background: var(--bg-surface-raised);">
+          <div style="display: flex; justify-content: space-between; align-items: center;">
+            <div style="font-size: 12px; font-weight: 500; color: var(--text-secondary);">Пример персонализации</div>
+            <span class="badge" id="previewCountBadge">0 контактов</span>
+          </div>
+          <div id="previewSampleText" style="font-size: 12px; color: var(--text-primary); white-space: pre-wrap; padding: 10px; background: var(--bg-surface); border-radius: var(--radius-sm); border: 1px solid var(--border-subtle);"></div>
+          <div id="previewRecipientsList" style="display: flex; flex-direction: column; gap: 4px; font-size: 11px; color: var(--text-muted);" class="tabular-nums"></div>
+        </div>
+      </div>
+
+      <!-- Card 3: Active Progress -->
+      <div class="card hidden" id="broadcastProgressCard">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+          <div>
+            <h4 id="progressCampaignTitle" style="font-size: 14px; font-weight: 500;">Отправка в процессе</h4>
+            <span id="progressCampaignSub" style="font-size: 11px; color: var(--text-muted);">Передача сообщений через Userbot</span>
+          </div>
+          <button class="btn btn-danger btn-sm" id="btnCancelActiveCampaign">
+            Остановить
+          </button>
+        </div>
+
+        <!-- Clean hairline progress bar -->
+        <div style="background: var(--bg-surface-raised); height: 4px; border-radius: 2px; overflow: hidden;">
+          <div id="progressBarFill" style="background: var(--accent); height: 100%; width: 0%; transition: width 0.3s ease;"></div>
+        </div>
+
+        <div style="display: flex; justify-content: space-between; font-size: 12px; color: var(--text-secondary);" class="tabular-nums">
+          <span>Доставлено: <strong id="progressSentCount" style="color: var(--text-primary);">0</strong></span>
+          <span>Ошибок: <strong id="progressFailedCount" style="color: var(--danger-text);">0</strong></span>
+          <span>Всего: <strong id="progressTotalCount">0</strong></span>
+        </div>
+      </div>
+
+      <!-- Card 4: Campaigns History -->
+      <div class="card">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+          <div class="card-title">История отправлений</div>
+          <button class="btn btn-secondary btn-sm" id="btnRefreshCampaigns">Обновить</button>
+        </div>
+        <div id="campaignsHistoryList" style="display: flex; flex-direction: column; gap: 8px;">
+          <div class="loading-spinner">Загрузка журнала рассылок...</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Modal: API Settings -->
+    <div class="modal hidden" id="modalApiSettings">
+      <div class="modal-backdrop" id="modalApiBackdrop"></div>
+      <div class="modal-dialog">
+        <div class="modal-header">
+          <h3>Параметры Telegram API</h3>
+          <button class="modal-close" id="btnCloseApiModal">&times;</button>
+        </div>
+        <div class="modal-body">
+          <p style="font-size: 12px; color: var(--text-secondary);">
+            Для подключения личного аккаунта требуются <strong>api_id</strong> и <strong>api_hash</strong> от платформы Telegram (<a href="https://my.telegram.org" target="_blank" style="color: var(--accent-text);">my.telegram.org</a>).
+          </p>
+          <div class="form-group">
+            <label for="inputApiId">App api_id (число)</label>
+            <input type="number" id="inputApiId" placeholder="12345678" class="tabular-nums">
+          </div>
+          <div class="form-group">
+            <label for="inputApiHash">App api_hash (строка)</label>
+            <input type="text" id="inputApiHash" placeholder="32-значный hex-хеш" class="tabular-nums">
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-secondary" id="btnCancelApiModal">Отмена</button>
+          <button class="btn btn-primary" id="btnSaveApiSettings">Сохранить</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal: Campaign Detailed Logs -->
+    <div class="modal hidden" id="modalCampaignLogs">
+      <div class="modal-backdrop" id="modalLogsBackdrop"></div>
+      <div class="modal-dialog" style="max-height: 85vh;">
+        <div class="modal-header">
+          <h3 id="logsModalTitle">Журнал кампании</h3>
+          <button class="modal-close" id="btnCloseLogsModal">&times;</button>
+        </div>
+        <div class="modal-body" style="overflow-y: auto; flex: 1;">
+          <div id="campaignLogsTable" style="display: flex; flex-direction: column; gap: 6px;">
+            <div class="loading-spinner">Загрузка данных...</div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-secondary" id="btnCloseLogsModalBtn" style="width: 100%;">Закрыть</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal: Add User -->
+    <div class="modal hidden" id="modalAddUser">
+      <div class="modal-backdrop" id="modalBackdrop"></div>
+      <div class="modal-dialog">
+        <div class="modal-header">
+          <h3>Добавление сотрудника</h3>
+          <button class="modal-close" id="btnCloseAddModal">&times;</button>
+        </div>
+        <div class="modal-body">
+          <div class="form-group">
+            <label for="inputTgId">Telegram ID</label>
+            <input type="number" id="inputTgId" placeholder="Например: 123456789" class="tabular-nums">
+          </div>
+          <div class="form-group">
+            <label for="inputFullName">Имя и фамилия</label>
+            <input type="text" id="inputFullName" placeholder="Иван Иванов">
+          </div>
+          <div class="form-group">
+            <label for="inputUsername">Username (без @)</label>
+            <input type="text" id="inputUsername" placeholder="username">
+          </div>
+          <div class="form-group">
+            <label for="selectRole">Роль доступа</label>
+            <select id="selectRole">
+              <option value="manager">Куратор (Manager)</option>
+              <option value="intern">Стажёр (Intern)</option>
+              <option value="owner">Владелец (Owner)</option>
+            </select>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-secondary" id="btnCancelAdd">Отмена</button>
+          <button class="btn btn-primary" id="btnSaveUser">Сохранить</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal: Auth Required -->
+    <div class="modal hidden" id="modalAuth">
+      <div class="modal-backdrop"></div>
+      <div class="modal-dialog">
+        <div class="modal-header">
+          <h3>Авторизация администратора</h3>
+        </div>
+        <div class="modal-body">
+          <p style="color: var(--text-secondary); font-size: 13px;">
+            Для входа через браузер укажите ваш административный токен или откройте панель из меню Telegram-бота.
+          </p>
+          <div class="form-group">
+            <label for="inputAdminToken">Ключ доступа (Admin Token)</label>
+            <input type="password" id="inputAdminToken" placeholder="Введите токен" autocomplete="current-password">
+          </div>
+          <div id="authErrorMsg" style="display: none; color: var(--danger-text); font-size: 12px; padding: 6px 10px; background: var(--danger-subtle); border-radius: var(--radius-sm);"></div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-primary" id="btnSubmitToken" style="width: 100%;">Войти</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

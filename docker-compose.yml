@@ -1,0 +1,22 @@
+services:
+  yougile-agent:
+    build: .
+    container_name: yougile-tg-agent
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8195:8195"
+    volumes:
+      - ./data:/app/data
+      - ./funnel.json:/app/funnel.json:ro
+      - ~/.gemini:/root/.gemini:ro
+    env_file:
+      - .env
+    environment:
+      - HOST=0.0.0.0
+      - PORT=8195
+      - DB_PATH=/app/data/admin.db
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8195/healthz"]
+      interval: 30s
+      timeout: 5s
+      retries: 3

@@ -1,0 +1,78 @@
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['**.md', 'docs/**', '.gitignore', 'env.template']
+  workflow_dispatch:
+
+concurrency:
+  group: prod-deploy-yougile-agent
+  cancel-in-progress: false
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Run unit tests
+        run: |
+          python -m unittest discover -s tests
+
+  deploy:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Setup SSH
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "${{ secrets.DEPLOY_SSH_KEY }}" > ~/.ssh/id_deploy
+          chmod 600 ~/.ssh/id_deploy
+          ssh-keyscan -H "${{ secrets.DEPLOY_HOST }}" >> ~/.ssh/known_hosts 2>/dev/null
+
+      - name: Sync code to server
+        run: |
+          rsync -az \
+            --exclude '.git' --exclude '.github' --exclude '.venv' \
+            --exclude '*.db' --exclude '__pycache__' \
+            --exclude '.env' --exclude 'funnel.json' --exclude '.DS_Store' --exclude 'data' \
+            -e "ssh -i ~/.ssh/id_deploy -o StrictHostKeyChecking=accept-new" \
+            ./ root@"${{ secrets.DEPLOY_HOST }}":/opt/yougile-tg-agent/
+
+      - name: Build & restart container with auto-rollback
+        run: |
+          ssh -i ~/.ssh/id_deploy -o StrictHostKeyChecking=accept-new \
+            root@"${{ secrets.DEPLOY_HOST }}" '
+              set -e
+              mkdir -p /opt/yougile-tg-agent/data
+              cd /opt/yougile-tg-agent
+              
+              # Save previous image as fallback
+              docker tag yougile-tg-agent:latest yougile-tg-agent:prev 2>/dev/null || true
+              docker build -t yougile-tg-agent:latest .
+              
+              run_container() {
+                docker rm -f yougile-tg-agent 2>/dev/null || true
+                docker run -d --name yougile-tg-agent --restart unless-stopped \
+                  --log-opt max-size=10m --log-opt max-file=5 \
+                  -p 127.0.0.1:8195:8195 \
+                  -v /opt/yougile-tg-agent/data:/app/data \
+                  -v /root/.gemini:/root/.gemini:ro \
+                  --env-file /opt/yougile-tg-agent/.env "$1"
+              }
+              
+              run_container yougile-tg-agent:latest
+              sleep 5
+              if curl -fsS http://127.0.0.1:8195/healthz; then
+                echo "Deploy healthy (200 OK)"
+              else
+                echo "Deploy failed healthcheck! Rolling back..."
+                run_container yougile-tg-agent:prev
+                exit 1
+              fi
+            '
