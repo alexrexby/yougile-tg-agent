@@ -64,6 +64,8 @@ class Config:
     CRM_PROJECT_NAME: str
     FUNNEL_NAME: str
     FUNNEL_FILE: str
+    # tools — цикл вызова YouGile из этого репозитория. agy — локальный CLI Antigravity.
+    AGENT_BACKEND: str = "tools"
 
     def is_admin(self, telegram_id: int) -> bool:
         """Check if telegram ID has admin rights."""
@@ -100,7 +102,8 @@ class Config:
         gemini_model = os.getenv("GEMINI_MODEL", "gemini-3.8-flash-high")
         polza_api_key = os.getenv("POLZA_API_KEY")
         polza_base_url = os.getenv("POLZA_BASE_URL", "https://api.polza.ai/v1").rstrip("/")
-        llm_model = os.getenv("LLM_MODEL", os.getenv("SERM_LLM_MODEL", "anthropic/claude-sonnet-4.5"))
+        llm_model = os.getenv("LLM_MODEL", "google/gemini-2.5-flash").strip() or "google/gemini-2.5-flash"
+        agent_backend = os.getenv("AGENT_BACKEND", "tools").strip().lower() or "tools"
 
         host = os.getenv("HOST", "0.0.0.0")
         port = int(os.getenv("PORT", "8195"))
@@ -152,4 +155,35 @@ class Config:
             CRM_PROJECT_NAME=crm_project_name,
             FUNNEL_NAME=funnel_name,
             FUNNEL_FILE=funnel_file,
+            AGENT_BACKEND=agent_backend,
         )
+
+    def readiness_report(self, example_funnel: bool) -> dict:
+        """What a fresh clone still has to fill in. Secrets are not included."""
+        missing = []
+        if not self.BOT_TOKEN:
+            missing.append("BOT_TOKEN")
+        if not self.ADMIN_TG_ID:
+            missing.append("ADMIN_TG_ID")
+        if not self.ADMIN_TOKEN:
+            missing.append("ADMIN_TOKEN")
+        if not self.YOUGILE_API_KEY:
+            missing.append("YOUGILE_API_KEY")
+        if not self.YOUGILE_PROJECT_ID:
+            missing.append("YOUGILE_PROJECT_ID")
+        if not self.YOUGILE_BOARD_ID:
+            missing.append("YOUGILE_BOARD_ID")
+        if self.AGENT_BACKEND != "agy" and not self.POLZA_API_KEY:
+            missing.append("POLZA_API_KEY")
+        if example_funnel:
+            missing.append("funnel.json")
+        return {
+            "status": "ok",
+            "ready": not missing,
+            "missing": missing,
+            "webapp": bool(self.WEBAPP_BASE_URL),
+            "dadata": bool(self.DADATA_API_KEY),
+            "broadcast": bool(self.TELEGRAM_API_ID and self.TELEGRAM_API_HASH),
+            "agent_backend": self.AGENT_BACKEND,
+            "app": "yougile-tg-agent",
+        }

@@ -8,7 +8,6 @@ services:
     volumes:
       - ./data:/app/data
       - ./funnel.json:/app/funnel.json:ro
-      - ~/.gemini:/root/.gemini:ro
     env_file:
       - .env
     environment:

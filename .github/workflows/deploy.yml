@@ -23,6 +23,7 @@ jobs:
           python -m unittest discover -s tests
 
   deploy:
+    if: github.event_name == 'workflow_dispatch'
     needs: test
     runs-on: ubuntu-latest
     steps:

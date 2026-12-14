@@ -150,18 +150,22 @@ class AIAgent:
             return f"⚠️ Ошибка подключения к AI-агенту: {e}"
 
     async def process_user_query(self, user: Dict[str, Any], prompt: str) -> str:
-        """Main agent entrypoint."""
-        system_prompt = self._build_system_prompt(user)
+        """Main agent entrypoint.
 
-        # If agy is available on this environment (e.g. host or container with agy mounted)
-        if self._has_agy:
+        The default backend calls YouGile tools from this repository.
+        The Antigravity CLI is used only when AGENT_BACKEND=agy.
+        """
+        backend = (getattr(self.config, "AGENT_BACKEND", "tools") or "tools").strip().lower()
+        if backend == "agy" and self._has_agy:
+            system_prompt = self._build_system_prompt(user)
             return await self._run_via_agy(prompt, system_prompt)
+        if backend == "agy" and not self._has_agy:
+            logger.warning("AGENT_BACKEND=agy, but ~/.gemini/bin/agy is missing. Using the tool loop.")
 
-        # If Polza / OpenAI compatible API key is configured
         if self.config.POLZA_API_KEY:
+            system_prompt = self._build_system_prompt(user)
             return await self._run_via_polza(user, prompt, system_prompt)
 
-        # Fallback to direct tool inspection + prompt processing
         prompt_lower = prompt.lower()
         if "ворон" in prompt_lower or "сводк" in prompt_lower or "статус" in prompt_lower:
             funnels_res = await self.mcp.call_tool("crm_list_funnels", {})
@@ -171,7 +175,13 @@ class AIAgent:
             tree_res = await self.mcp.call_tool("get_project_tree", {})
             return f"📋 Дерево проектов:\n\n{tree_res.get('text', 'Нет данных')}"
 
-        return "Запрос принят. Модуль AI-агента активен."
+        return (
+            "Модель не подключена, поэтому сделку из этой фразы создать нельзя. "
+            "В .env задайте POLZA_API_KEY (OpenAI-совместимый endpoint, "
+            f"сейчас {self.config.POLZA_BASE_URL}). "
+            "После этого перезапустите сервис. "
+            "Проверка: curl -s http://127.0.0.1:8195/healthz — в missing не должно быть POLZA_API_KEY."
+        )
 
     async def _run_via_polza(self, user: Dict[str, Any], prompt: str, system_prompt: str) -> str:
         """Execute agent reasoning loop with tool calling via Polza AI."""

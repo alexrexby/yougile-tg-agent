@@ -81,10 +81,13 @@ def create_app(config: Config, mcp: Any) -> FastAPI:
 
     app = FastAPI(title="YouGile Telegram Agent & Admin", lifespan=lifespan)
 
-    # Healthcheck
     @app.get("/healthz")
     async def healthz():
-        return {"status": "ok", "app": "yougile-tg-agent"}
+        example_funnel = False
+        checker = getattr(mcp, "uses_example_funnel", None)
+        if callable(checker):
+            example_funnel = bool(checker())
+        return config.readiness_report(example_funnel)
 
     # Include REST API
     api_router = setup_routes(config, mcp, dadata)
@@ -115,6 +118,12 @@ def main():
     )
     app = create_app(config, yougile)
 
+    report = config.readiness_report(yougile.uses_example_funnel())
+    if report["ready"]:
+        logger.info("Конфигурация собрана, сервис готов принимать команды.")
+    else:
+        logger.warning("Сервис поднимется, но сборка ещё не готова: %s", ", ".join(report["missing"]))
+        logger.warning("Колонки доски выгружаются так: python scripts/export_funnel.py")
     logger.info(f"Starting server on {config.HOST}:{config.PORT}...")
     uvicorn.run(app, host=config.HOST, port=config.PORT, log_level="info")
 

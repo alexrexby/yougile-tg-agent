@@ -15,11 +15,33 @@ from typing import Any, Dict, List, Optional
 logger = logging.getLogger(__name__)
 
 DEFAULT_API_BASE = "https://ru.yougile.com/api-v2"
+EXAMPLE_STAGE_PREFIX = "11111111-1111-4111-8111-"
 DEFAULT_PROJECT_ID = ""
 DEFAULT_BOARD_ID = ""
 EXAMPLE_FUNNEL_PATH = os.path.join(
     os.path.dirname(os.path.dirname(__file__)), "funnel.example.json"
 )
+
+
+def build_funnel_payload(columns: List[Dict[str, Any]], funnel_name: str) -> Dict[str, Any]:
+    """Turn YouGile columns into the funnel.json document this service reads."""
+    stages = []
+    for col in columns:
+        stage_id = str(col.get("id") or "").strip()
+        title = str(col.get("title") or "").strip()
+        if not stage_id or not title:
+            continue
+        plain = title
+        head, _, tail = plain.partition(" ")
+        if tail and head.rstrip(".)").isdigit():
+            plain = tail.strip()
+        alias = plain.lower()
+        stages.append({
+            "id": stage_id,
+            "title": title,
+            "aliases": [alias] if alias else [],
+        })
+    return {"funnel_name": funnel_name or "Воронка", "stages": stages}
 
 
 def load_funnel(path: str) -> Dict[str, Any]:
@@ -76,6 +98,11 @@ class YouGileClient:
         self.default_stage_id = funnel["default_stage_id"]
         self.default_stage_title = funnel["default_stage_title"]
         self.funnel_name = funnel_name or funnel["funnel_name"]
+
+    def uses_example_funnel(self) -> bool:
+        """True when column ids are still the placeholders from funnel.example.json."""
+        ids = list(self.stage_names) or [self.default_stage_id]
+        return any(str(stage_id).startswith(EXAMPLE_STAGE_PREFIX) for stage_id in ids)
 
     def _sync_request(
         self, method: str, path: str, payload: Optional[Dict[str, Any]] = None, params: Optional[Dict[str, Any]] = None
@@ -242,6 +269,16 @@ class YouGileClient:
         """
         Create a new CRM deal with automatic YouGile Contact Person creation & linking.
         """
+        if self.uses_example_funnel():
+            return {
+                "success": False,
+                "error": (
+                    "В funnel.json ещё примерные колонки из funnel.example.json. "
+                    "Запустите python scripts/export_funnel.py и перезапустите сервис. "
+                    "Пока этого нет, сделки в YouGile не создаются."
+                ),
+            }
+
         column_id = self.resolve_stage_id(stage)
 
         # 1. Try to create contact person in YouGile CRM directory
